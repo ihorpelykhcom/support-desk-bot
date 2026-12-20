@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build & runtime caches
+dist/
+coverage/
+.wrangler/
+.cloudflare/
+
+# Local environment & secrets
+.dev.vars
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+
+# Logs & OS/editor files
+*.log
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

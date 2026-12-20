@@ -1,0 +1,27 @@
+{
+  "name": "support-desk-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hybrid AI + Human Telegram support desk bot built with grammY, NVIDIA NIM, Cloudflare Workers and shared D1",
+  "scripts": {
+    "dev": "cf dev",
+    "deploy": "cf deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "db:migrate:local": "cf d1 migrations apply YOUR_D1_DATABASE_ID --local",
+    "db:migrate:remote": "cf d1 migrations apply YOUR_D1_DATABASE_ID"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "grammy": "^1.38.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "cf": "1.0.0-rc.4",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.171.0"
+  }
+}
