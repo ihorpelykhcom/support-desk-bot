@@ -1,0 +1,56 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Deploy to Cloudflare Workers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_NAME: ${{ secrets.D1_DATABASE_NAME }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          BOT_ID: ${{ secrets.BOT_ID }}
+          PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
+          BOT_DOMAIN: ${{ secrets.BOT_DOMAIN }}
+          ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN secret is not set yet. Skipping deploy."
+            exit 0
+          fi
+          : > .deploy.secrets
+          [ -n "$BOT_TOKEN" ] && printf 'BOT_TOKEN=%s\n' "$BOT_TOKEN" >> .deploy.secrets
+          [ -n "$WEBHOOK_SECRET" ] && printf 'WEBHOOK_SECRET=%s\n' "$WEBHOOK_SECRET" >> .deploy.secrets
+          [ -n "$NVIDIA_API_KEY" ] && printf 'NVIDIA_API_KEY=%s\n' "$NVIDIA_API_KEY" >> .deploy.secrets
+          if [ -s .deploy.secrets ]; then
+            npx cf deploy --secrets-file .deploy.secrets
+          else
+            npx cf deploy
+          fi
+
+      - name: Cleanup secrets file
+        if: always()
+        run: rm -f .deploy.secrets
