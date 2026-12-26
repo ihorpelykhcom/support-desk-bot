@@ -1,3 +1,4 @@
+import { callBackendAI } from '../../shared/ai-client.ts';
 import type {
   AiGateway,
   AiSupportReply,
@@ -56,8 +57,25 @@ export function createNvidiaAiGateway(config: AppConfig): AiGateway {
     messages: ChatMessage[],
     { maxTokens = 900, temperature = 0.3 }: { maxTokens?: number; temperature?: number } = {},
   ): Promise<string> {
-    if (!config.nvidiaApiKey) {
-      throw new Error('NVIDIA_API_KEY is not configured');
+    if (!config.backendApiUrl && !config.nvidiaApiKey) {
+      throw new Error('BACKEND_API_URL or NVIDIA_API_KEY is required');
+    }
+
+    const backendResp = await callBackendAI(
+      config,
+      {
+        bot: 'support-desk-bot',
+        model: config.aiModel,
+        messages,
+        temperature,
+        topP: 0.9,
+        maxTokens,
+        enableThinking: false,
+      },
+      AI_TIMEOUT_MS,
+    );
+    if (backendResp) {
+      return backendResp.content;
     }
 
     const response = await fetch(`${config.aiBaseUrl}/chat/completions`, {
@@ -96,7 +114,7 @@ export function createNvidiaAiGateway(config: AppConfig): AiGateway {
   }
 
   return {
-    isConfigured: () => Boolean(config.nvidiaApiKey),
+    isConfigured: () => Boolean(config.backendApiUrl || config.nvidiaApiKey),
 
     async generateSupportReply({ kbArticles, history, userText, imageDataUrl }: GenerateSupportReplyInput): Promise<AiSupportReply> {
       const kbContext = kbArticles.length

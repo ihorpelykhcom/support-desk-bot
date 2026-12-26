@@ -23,6 +23,8 @@ export function loadConfig(env: Partial<Env>): AppConfig {
   return Object.freeze({
     botToken: env.BOT_TOKEN!,
     webhookSecret: env.WEBHOOK_SECRET!,
+    backendApiUrl: (env.BACKEND_API_URL || '').trim().replace(/\/+$/, ''),
+    internalApiSecret: (env.INTERNAL_API_SECRET || '').trim(),
     nvidiaApiKey: env.NVIDIA_API_KEY || '',
     aiBaseUrl: (env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, ''),
     aiModel: env.AI_MODEL || 'nvidia/nemotron-3.5-super-vl-120b-a12b',
