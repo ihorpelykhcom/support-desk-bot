@@ -10,6 +10,7 @@ export default defineConfig({
     name: 'support-desk-bot',
     entrypoint: './src/worker-api.ts',
     compatibilityFlags: ['nodejs_compat'],
+    workersDev: true,
     compatibilityDate: '2026-12-06',
     ...(botDomain ? { domains: [botDomain] } : {}),
     observability: {
