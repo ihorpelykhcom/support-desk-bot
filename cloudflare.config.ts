@@ -1,16 +1,15 @@
 import { bindings, defineConfig, triggers } from 'cf/config';
 
-const d1Name = process.env.D1_DATABASE_NAME ?? 'YOUR_D1_DATABASE_NAME';
-const d1Id = process.env.D1_DATABASE_ID ?? 'YOUR_D1_DATABASE_ID';
-const botId = process.env.BOT_ID ?? 'your-bot-id';
+const botId = process.env.BOT_ID ?? 'support-desk-bot';
 const publicUrl = process.env.PUBLIC_URL ?? 'https://bot.example.com';
 const botDomain = process.env.BOT_DOMAIN;
-const adminIds = process.env.ADMIN_IDS ?? 'YOUR_TELEGRAM_USER_ID';
+const adminIds = process.env.ADMIN_IDS ?? '8331424769';
 
 export default defineConfig({
   worker: {
     name: 'support-desk-bot',
-    entrypoint: './src/index.ts',
+    entrypoint: './src/worker-api.ts',
+    compatibilityFlags: ['nodejs_compat'],
     compatibilityDate: '2026-12-06',
     ...(botDomain ? { domains: [botDomain] } : {}),
     observability: {
@@ -20,7 +19,8 @@ export default defineConfig({
     },
     triggers: [triggers.scheduled({ schedule: '0 * * * *' })],
     env: {
-      DB: bindings.d1({ name: d1Name, id: d1Id }),
+      BACKEND_API_URL: bindings.text(process.env.BACKEND_API_URL ?? 'https://demo.api.ihorcore.com'),
+      INTERNAL_API_SECRET: bindings.secret(),
       BOT_ID: bindings.text(botId),
       PUBLIC_URL: bindings.text(publicUrl),
       BOT_TOKEN: bindings.secret(),
