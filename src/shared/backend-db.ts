@@ -77,6 +77,14 @@ class BackendPreparedStatement {
   }
 }
 
+function inferStatementMode(sql: string): 'all' | 'run' {
+  const normalized = sql.replace(/^\s*(?:--[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*/, '').trim();
+  if (/^(SELECT|WITH|PRAGMA|EXPLAIN)\b/i.test(normalized) || /\bRETURNING\b/i.test(normalized)) {
+    return 'all';
+  }
+  return 'run';
+}
+
 /**
  * D1-compatible client backed by the Go API isolated per-bot SQLite databases.
  */
@@ -97,7 +105,11 @@ export function createBackendDB(cfg: BackendDBConfig) {
           'X-Internal-Secret': cfg.internalApiSecret,
         },
         body: JSON.stringify({
-          statements: statements.map((s) => ({ sql: s.sql, params: s.params, mode: 'run' })),
+          statements: statements.map((s) => ({
+            sql: s.sql,
+            params: s.params,
+            mode: inferStatementMode(s.sql),
+          })),
         }),
       });
       const data = (await resp.json().catch(() => ({}))) as {
@@ -107,7 +119,10 @@ export function createBackendDB(cfg: BackendDBConfig) {
       if (!resp.ok) {
         throw new Error(`Demo bot batch error (${cfg.bot}): ${data?.error?.message || `HTTP ${resp.status}`}`);
       }
-      return data.results ?? [];
+      return (data.results ?? []).map((item) => ({
+        ...item,
+        results: Array.isArray(item.results) ? item.results : [],
+      }));
     },
 
     async exec(sql: string) {
